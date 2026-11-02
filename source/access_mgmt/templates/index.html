@@ -12,59 +12,83 @@
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
-      padding: 2rem;
+      padding: 1rem;
     }
 
     h1 {
-      font-size: 1.5rem;
+      font-size: 1.25rem;
       font-weight: 600;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
       color: #f8fafc;
+      padding: 0 0.25rem;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
+    /* ── Card list (mobile default) ── */
+    .user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .user-card {
       background: #1a1d27;
-      border-radius: 8px;
-      overflow: hidden;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      border: 1px solid #252836;
     }
 
-    th {
-      background: #252836;
-      padding: 0.75rem 1rem;
-      text-align: left;
-      font-size: 0.75rem;
+    .user-info {
+      margin-bottom: 0.75rem;
+    }
+
+    .user-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #f1f5f9;
+    }
+
+    .user-email {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .groups {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .group-label {
+      font-size: 0.7rem;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #94a3b8;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin-bottom: 0.25rem;
+      display: block;
     }
 
-    td {
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid #252836;
-      font-size: 0.9rem;
+    .group-item {
+      display: flex;
+      flex-direction: column;
     }
-
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #1e2130; }
-
-    .user-name { font-weight: 500; color: #f1f5f9; }
-    .user-email { color: #64748b; font-size: 0.8rem; margin-top: 2px; }
 
     .toggle {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.4rem;
       cursor: pointer;
       background: none;
       border: none;
-      padding: 0.4rem 0.75rem;
+      padding: 0.45rem 0.85rem;
       border-radius: 20px;
       font-size: 0.82rem;
       font-weight: 500;
       transition: all 0.15s ease;
+      white-space: nowrap;
+      min-height: 2.25rem; /* thumb-friendly tap target */
     }
 
     .toggle.granted {
@@ -72,6 +96,7 @@
       color: #4ade80;
       border: 1px solid #16a34a55;
     }
+    .toggle.granted:active,
     .toggle.granted:hover { background: #7f1d1d33; color: #f87171; border-color: #dc262655; }
 
     .toggle.denied {
@@ -79,23 +104,61 @@
       color: #475569;
       border: 1px solid #33415555;
     }
+    .toggle.denied:active,
     .toggle.denied:hover { background: #14532d33; color: #4ade80; border-color: #16a34a55; }
 
-    .toggle.loading { opacity: 0.5; pointer-events: none; }
+    .toggle.loading { opacity: 0.4; pointer-events: none; }
 
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 
+    /* ── Desktop: switch to table layout ── */
+    @media (min-width: 640px) {
+      body { padding: 2rem; }
+      h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+
+      .user-list { display: block; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #1a1d27;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      th {
+        background: #252836;
+        padding: 0.75rem 1rem;
+        text-align: left;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+      }
+      td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #252836;
+        font-size: 0.9rem;
+      }
+      tr:last-child td { border-bottom: none; }
+      tr:hover td { background: #1e2130; }
+      .user-email { font-size: 0.8rem; }
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 1.5rem;
-      right: 1.5rem;
-      padding: 0.6rem 1.1rem;
-      border-radius: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
       font-size: 0.85rem;
       font-weight: 500;
       opacity: 0;
       transition: opacity 0.2s;
       pointer-events: none;
+      white-space: nowrap;
     }
     .toast.show { opacity: 1; }
     .toast.ok { background: #14532d; color: #86efac; }
@@ -105,7 +168,38 @@
 <body>
   <h1>Access Management</h1>
 
-  <table>
+  <!-- Mobile: card list -->
+  <div class="user-list" id="mobile-list">
+    {% for user in users %}
+    <div class="user-card">
+      <div class="user-info">
+        <div class="user-name">{{ user.name }}</div>
+        <div class="user-email">{{ user.email }}</div>
+      </div>
+      <div class="groups">
+        {% for group in groups %}
+        {% set has_access = memberships[user.pk][group] %}
+        <div class="group-item">
+          <span class="group-label">{{ group }}</span>
+          <button
+            class="toggle {{ 'granted' if has_access else 'denied' }}"
+            data-user-id="{{ user.pk }}"
+            data-group="{{ group }}"
+            data-granted="{{ 'true' if has_access else 'false' }}"
+            onclick="toggleAccess(this)"
+          >
+            <span class="dot"></span>
+            {{ 'granted' if has_access else 'no access' }}
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Desktop: hidden, replaced by table via JS -->
+  <table id="desktop-table" style="display:none">
     <thead>
       <tr>
         <th>User</th>
@@ -144,6 +238,15 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // Show table on desktop, cards on mobile
+    function applyLayout() {
+      const desktop = window.innerWidth >= 640;
+      document.getElementById('mobile-list').style.display = desktop ? 'none' : 'flex';
+      document.getElementById('desktop-table').style.display = desktop ? 'table' : 'none';
+    }
+    applyLayout();
+    window.addEventListener('resize', applyLayout);
+
     async function toggleAccess(btn) {
       const userId = btn.dataset.userId;
       const group = btn.dataset.group;
@@ -158,10 +261,15 @@
 
         if (data.ok) {
           const nowGranted = !granted;
-          btn.dataset.granted = nowGranted ? 'true' : 'false';
-          btn.className = `toggle ${nowGranted ? 'granted' : 'denied'}`;
-          btn.innerHTML = `<span class="dot"></span>${nowGranted ? 'granted' : 'no access'}`;
-          showToast(nowGranted ? `Access granted` : `Access revoked`, 'ok');
+          // Update ALL buttons for this user+group (both mobile and desktop)
+          document.querySelectorAll(
+            `button[data-user-id="${userId}"][data-group="${group}"]`
+          ).forEach(b => {
+            b.dataset.granted = nowGranted ? 'true' : 'false';
+            b.className = `toggle ${nowGranted ? 'granted' : 'denied'}`;
+            b.innerHTML = `<span class="dot"></span>${nowGranted ? 'granted' : 'no access'}`;
+          });
+          showToast(nowGranted ? 'Access granted' : 'Access revoked', 'ok');
         } else {
           showToast('API error', 'err');
         }
