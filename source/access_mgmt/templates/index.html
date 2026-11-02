@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Access Management</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f1117;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: #f8fafc;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1a1d27;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th {
+      background: #252836;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #252836;
+      font-size: 0.9rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e2130; }
+
+    .user-name { font-weight: 500; color: #f1f5f9; }
+    .user-email { color: #64748b; font-size: 0.8rem; margin-top: 2px; }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0.4rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .toggle.granted {
+      background: #14532d33;
+      color: #4ade80;
+      border: 1px solid #16a34a55;
+    }
+    .toggle.granted:hover { background: #7f1d1d33; color: #f87171; border-color: #dc262655; }
+
+    .toggle.denied {
+      background: #1e293b;
+      color: #475569;
+      border: 1px solid #33415555;
+    }
+    .toggle.denied:hover { background: #14532d33; color: #4ade80; border-color: #16a34a55; }
+
+    .toggle.loading { opacity: 0.5; pointer-events: none; }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      padding: 0.6rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    .toast.ok { background: #14532d; color: #86efac; }
+    .toast.err { background: #7f1d1d; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <h1>Access Management</h1>
+
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        {% for group in groups %}
+        <th>{{ group }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>
+          <div class="user-name">{{ user.name }}</div>
+          <div class="user-email">{{ user.email }}</div>
+        </td>
+        {% for group in groups %}
+        {% set has_access = memberships[user.pk][group] %}
+        <td>
+          <button
+            class="toggle {{ 'granted' if has_access else 'denied' }}"
+            data-user-id="{{ user.pk }}"
+            data-group="{{ group }}"
+            data-granted="{{ 'true' if has_access else 'false' }}"
+            onclick="toggleAccess(this)"
+          >
+            <span class="dot"></span>
+            {{ 'granted' if has_access else 'no access' }}
+          </button>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    async function toggleAccess(btn) {
+      const userId = btn.dataset.userId;
+      const group = btn.dataset.group;
+      const granted = btn.dataset.granted === 'true';
+
+      btn.classList.add('loading');
+
+      try {
+        const method = granted ? 'DELETE' : 'POST';
+        const res = await fetch(`/access/${group}/${userId}`, { method });
+        const data = await res.json();
+
+        if (data.ok) {
+          const nowGranted = !granted;
+          btn.dataset.granted = nowGranted ? 'true' : 'false';
+          btn.className = `toggle ${nowGranted ? 'granted' : 'denied'}`;
+          btn.innerHTML = `<span class="dot"></span>${nowGranted ? 'granted' : 'no access'}`;
+          showToast(nowGranted ? `Access granted` : `Access revoked`, 'ok');
+        } else {
+          showToast('API error', 'err');
+        }
+      } catch (e) {
+        showToast('Request failed', 'err');
+      } finally {
+        btn.classList.remove('loading');
+      }
+    }
+
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast ${type} show`;
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
