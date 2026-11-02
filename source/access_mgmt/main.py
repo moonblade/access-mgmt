@@ -1,13 +1,11 @@
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import httpx
 import os
 
 app = FastAPI(title="Access Management")
 templates = Jinja2Templates(directory="access_mgmt/templates")
-app.mount("/static", StaticFiles(directory="access_mgmt/static"), name="static")
 
 AUTHENTIK_URL = os.environ["AUTHENTIK_URL"].rstrip("/")
 AUTHENTIK_TOKEN = os.environ["AUTHENTIK_TOKEN"]
