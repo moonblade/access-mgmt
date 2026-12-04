@@ -9,7 +9,7 @@ templates = Jinja2Templates(directory="access_mgmt/templates")
 
 AUTHENTIK_URL = os.environ["AUTHENTIK_URL"].rstrip("/")
 AUTHENTIK_TOKEN = os.environ["AUTHENTIK_TOKEN"]
-MANAGED_GROUPS = ["audiobook"]
+MANAGED_GROUPS = ["audiobook", "download"]
 
 HEADERS = {"Authorization": f"Bearer {AUTHENTIK_TOKEN}"}
 
